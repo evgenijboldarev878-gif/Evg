@@ -1,0 +1,644 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Своя игра — Экология (7 класс)</title>
+  <style>
+    :root{
+      --bg:#eaf8ef;
+      --card:#f7fff9;
+      --accent:#2e7d32;
+      --accent2:#43a047;
+      --text:#15321a;
+      --muted:#4b6b50;
+      --danger:#b71c1c;
+      --shadow: 0 10px 25px rgba(0,0,0,.08);
+      --radius:16px;
+      --cell:84px;
+      --cell-sm:70px;
+      --font: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; background:linear-gradient(180deg,var(--bg),#ffffff);
+      color:var(--text); font-family:var(--font);
+    }
+    header{
+      padding:18px 16px 10px;
+      max-width:1200px; margin:0 auto;
+      display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap;
+    }
+    .title{display:flex; flex-direction:column; gap:4px;}
+    .title h1{margin:0; font-size:20px; letter-spacing:.2px;}
+    .title p{margin:0; color:var(--muted); font-size:13px;}
+    .wrap{
+      max-width:1200px; margin:0 auto; padding:10px 16px 26px;
+      display:grid; grid-template-columns: 1.2fr .8fr; gap:14px;
+    }
+    @media (max-width: 980px){ .wrap{grid-template-columns:1fr} }
+    .panel{
+      background:var(--card); border:1px solid rgba(46,125,50,.18);
+      border-radius:var(--radius); box-shadow:var(--shadow);
+      overflow:hidden;
+    }
+    .panel .hd{
+      padding:12px 14px; border-bottom:1px solid rgba(46,125,50,.14);
+      display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
+    }
+    .panel .hd h2{margin:0; font-size:15px;}
+    .panel .bd{ padding:12px 14px; }
+
+    .setup{display:grid; gap:10px;}
+    .setup .row{display:grid; grid-template-columns: 1fr 1fr; gap:10px;}
+    @media (max-width: 520px){ .setup .row{grid-template-columns:1fr} }
+    label{font-size:13px; color:var(--muted)}
+    input[type="text"]{
+      width:100%; padding:10px 10px; border-radius:12px;
+      border:1px solid rgba(46,125,50,.25);
+      outline:none; background:#ffffff;
+    }
+    input[type="text"]:focus{ border-color: rgba(46,125,50,.55); box-shadow:0 0 0 3px rgba(67,160,71,.15); }
+
+    .btn{
+      appearance:none; border:0; cursor:pointer;
+      border-radius:12px; padding:10px 12px;
+      font-weight:700; letter-spacing:.2px;
+      background:var(--accent); color:#fff;
+      box-shadow:0 8px 18px rgba(46,125,50,.18);
+    }
+    .btn.secondary{
+      background:#ffffff; color:var(--accent);
+      border:1px solid rgba(46,125,50,.3);
+      box-shadow:none;
+    }
+    .btn.danger{ background:var(--danger); }
+    .btn:disabled{ opacity:.5; cursor:not-allowed; }
+    .btnrow{ display:flex; gap:10px; flex-wrap:wrap; }
+
+    .board{ width:100%; border-collapse:separate; border-spacing:10px; table-layout:fixed; }
+    .board th, .board td{ text-align:center; vertical-align:middle; }
+    .board th{
+      background:rgba(67,160,71,.14);
+      border:1px solid rgba(46,125,50,.18);
+      border-radius:16px;
+      padding:10px 8px;
+      font-size:14px;
+      height:var(--cell);
+    }
+    .cellbtn{
+      width:100%; height:var(--cell);
+      background:linear-gradient(180deg, rgba(67,160,71,.95), rgba(46,125,50,.95));
+      color:#fff; border:0; border-radius:16px;
+      font-size:22px; font-weight:900;
+      box-shadow:0 10px 20px rgba(46,125,50,.18);
+      cursor:pointer;
+    }
+    .cellbtn:hover{ filter:brightness(1.03); transform:translateY(-1px); }
+    .cellbtn:active{ transform:translateY(0px); }
+    .cellbtn.used{
+      background:linear-gradient(180deg, rgba(140,170,140,.7), rgba(110,140,110,.7));
+      color:rgba(255,255,255,.8);
+      cursor:not-allowed;
+      box-shadow:none;
+    }
+    @media (max-width: 520px){
+      :root{ --cell: var(--cell-sm); }
+      .cellbtn{ font-size:18px; }
+      .board th{ font-size:12px; }
+    }
+
+    .meta{display:grid; gap:10px;}
+    .badge{
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+      padding:10px 12px; border-radius:14px;
+      background:rgba(67,160,71,.10);
+      border:1px solid rgba(46,125,50,.16);
+    }
+    .badge b{font-size:13px}
+    .badge span{color:var(--muted); font-weight:700}
+    .queue{display:grid; gap:8px; margin-top:8px;}
+    .team{
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+      padding:10px 12px; border-radius:14px;
+      border:1px solid rgba(46,125,50,.16);
+      background:#fff;
+    }
+    .team .left{display:flex; align-items:center; gap:10px; min-width:0;}
+    .dot{
+      width:12px; height:12px; border-radius:50%;
+      background:rgba(46,125,50,.45);
+      box-shadow:0 0 0 4px rgba(67,160,71,.12);
+      flex:0 0 auto;
+    }
+    .team.active .dot{ background: var(--accent2); box-shadow:0 0 0 5px rgba(67,160,71,.18); }
+    .team .name{font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+    .team .score{
+      font-weight:900; color:var(--accent);
+      padding:6px 10px; border-radius:999px;
+      background:rgba(67,160,71,.10);
+      border:1px solid rgba(46,125,50,.16);
+      min-width:78px; text-align:center;
+    }
+    .scorebtns{display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;}
+
+    .overlay{
+      position:fixed; inset:0;
+      display:none; align-items:center; justify-content:center;
+      padding:14px; background:rgba(0,0,0,.45);
+      z-index:50;
+    }
+    .overlay.show{ display:flex; }
+    .modal{
+      width:min(920px, 100%);
+      background:var(--card);
+      border-radius:22px;
+      box-shadow:0 18px 50px rgba(0,0,0,.25);
+      border:1px solid rgba(46,125,50,.22);
+      overflow:hidden;
+    }
+    .modal .mhd{
+      padding:12px 14px;
+      background:linear-gradient(180deg, rgba(67,160,71,.18), rgba(67,160,71,.08));
+      border-bottom:1px solid rgba(46,125,50,.16);
+      display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
+    }
+    .pill{
+      padding:6px 10px; border-radius:999px;
+      border:1px solid rgba(46,125,50,.22);
+      background:#fff;
+      font-weight:900; color:var(--accent);
+      font-size:12px;
+    }
+    .timer{display:flex; align-items:center; gap:10px; font-weight:900;}
+    .timer .t{
+      padding:6px 10px; border-radius:999px;
+      background:rgba(183,28,28,.10);
+      border:1px solid rgba(183,28,28,.18);
+      color:var(--danger);
+      min-width:92px; text-align:center;
+    }
+    .modal .mbd{ padding:14px; display:grid; gap:12px; }
+    .q{ font-size:18px; font-weight:900; line-height:1.25; }
+    .hint{
+      color:var(--muted); font-size:13px;
+      padding:10px 12px; border-radius:14px;
+      background:rgba(67,160,71,.08);
+      border:1px dashed rgba(46,125,50,.24);
+    }
+    .answer{
+      display:none;
+      padding:12px 12px; border-radius:14px;
+      background:rgba(67,160,71,.10);
+      border:1px solid rgba(46,125,50,.20);
+    }
+    .answer.show{ display:block; }
+    .answer b{ color:var(--accent); }
+    .modal .mft{
+      padding:12px 14px;
+      border-top:1px solid rgba(46,125,50,.14);
+      display:flex; gap:10px; justify-content:space-between; flex-wrap:wrap;
+      background:#fff;
+    }
+    .small{ font-size:12px; color:var(--muted); }
+
+    /* scoring in modal */
+    .scoreline{
+      display:flex; gap:10px; flex-wrap:wrap; align-items:center;
+      padding:10px 12px; border-radius:14px;
+      background:rgba(67,160,71,.08);
+      border:1px solid rgba(46,125,50,.16);
+    }
+    .scoreline .label{font-weight:900; color:var(--muted); font-size:12px;}
+    .btn.good{ background:var(--accent2); }
+    .btn.neutral{
+      background:#fff; color:var(--text);
+      border:1px solid rgba(46,125,50,.22);
+      box-shadow:none;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title">
+      <h1>Своя игра: Экология (7 класс)</h1>
+      <p>Категории: Экология • Отходы • Эко привычки • Опасно | 10–40 баллов</p>
+    </div>
+    <div class="btnrow">
+      <button class="btn secondary" id="resetGameBtn" title="Сбросить вопросы и счёт">Сброс игры</button>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <section class="panel">
+      <div class="hd">
+        <h2>Табло вопросов</h2>
+        <span class="small">Нажмите на баллы → вопрос → 30 секунд → «Проверка» покажет ответ.</span>
+      </div>
+      <div class="bd">
+        <table class="board" id="board"></table>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <div class="hd">
+        <h2>Команды и очередь</h2>
+        <span class="pill" id="turnPill">Очередь: —</span>
+      </div>
+      <div class="bd meta">
+        <div class="setup" id="setupBlock">
+          <div class="row">
+            <div>
+              <label>Команда 1</label>
+              <input type="text" id="team1" placeholder="Напр.: Лес" />
+            </div>
+            <div>
+              <label>Команда 2</label>
+              <input type="text" id="team2" placeholder="Напр.: Вода" />
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <label>Команда 3</label>
+              <input type="text" id="team3" placeholder="Напр.: Поля" />
+            </div>
+            <div>
+              <label>Команда 4</label>
+              <input type="text" id="team4" placeholder="Напр.: Атмосфера" />
+            </div>
+          </div>
+          <div class="btnrow">
+            <button class="btn" id="startBtn">Запуск (сохранить названия)</button>
+            <button class="btn secondary" id="fillDefaultBtn">Заполнить пример</button>
+          </div>
+          <div class="hint">
+            Учитель вводит названия 4 команд и нажимает «Запуск». После каждого вопроса можно
+            начислить/снять баллы прямо в окне вопроса и перейти к следующей команде.
+          </div>
+        </div>
+
+        <div class="badge">
+          <b>Активная команда</b>
+          <span id="activeTeamName">—</span>
+        </div>
+
+        <div class="queue" id="queueList"></div>
+
+        <div class="badge">
+          <b>Управление очередью</b>
+          <span id="queueInfo">—</span>
+        </div>
+        <div class="btnrow">
+          <button class="btn secondary" id="prevTeamBtn">← Предыдущая</button>
+          <button class="btn secondary" id="nextTeamBtn">Следующая →</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="overlay" id="overlay" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="mhd">
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+          <span class="pill" id="qCat">Категория</span>
+          <span class="pill" id="qPts">0 баллов</span>
+          <span class="pill" id="qTeam">Команда: —</span>
+        </div>
+        <div class="timer">
+          <span>⏱ Таймер:</span>
+          <span class="t" id="timerBox">00:30</span>
+        </div>
+      </div>
+
+      <div class="mbd">
+        <div class="q" id="qText">Вопрос</div>
+        <div class="hint" id="qHint">Подсказка</div>
+
+        <!-- NEW: scoring directly in question -->
+        <div class="scoreline">
+          <span class="label">Отметка учителя:</span>
+          <button class="btn good" id="markCorrectBtn">✅ Верно (+баллы)</button>
+          <button class="btn danger" id="markWrongBtn">❌ Неверно (−баллы)</button>
+          <button class="btn neutral" id="markZeroBtn">➖ Без изменения</button>
+          <span class="small" id="markInfo">Выберите результат ответа.</span>
+        </div>
+
+        <div class="answer" id="aBox"><b>Ответ:</b> <span id="aText"></span></div>
+      </div>
+
+      <div class="mft">
+        <div class="btnrow">
+          <button class="btn" id="checkBtn">Проверка (показать ответ)</button>
+          <button class="btn secondary" id="restartTimerBtn">Снова 30 сек</button>
+        </div>
+        <div class="btnrow">
+          <button class="btn secondary" id="closeBtn">Закрыть и следующая команда →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const points = [10,20,30,40];
+    const categories = ["Экология","Отходы","Эко привычки","Опасно"];
+
+    const QA = {
+      "Экология": {
+        10: { q:"Что такое экосистема (простыми словами)?", a:"Экосистема — это место, где живые организмы и неживая природа (вода, воздух, почва) связаны между собой и влияют друг на друга.", hint:"Пример: лес, озеро, луг." },
+        20: { q:"Назови 2 примера возобновляемых природных ресурсов.", a:"Например: солнечная энергия, ветер, лес (при правильном восстановлении), вода в круговороте.", hint:"То, что может восполняться." },
+        30: { q:"Почему вырубка лесов влияет на климат?", a:"Леса поглощают CO₂ и удерживают влагу. При вырубке меньше поглощается CO₂, меняется влажность и температура, усиливается парниковый эффект.", hint:"Связь CO₂ → парниковый эффект." },
+        40: { q:"Объясни, как один пластиковый пакет может навредить животным.", a:"Пакет может попасть в воду/лес: животные путают его с едой, могут проглотить и погибнуть; также животные запутываются и получают травмы.", hint:"Пища/запутывание — два пути вреда." }
+      },
+      "Отходы": {
+        10: { q:"Что означает раздельный сбор мусора?", a:"Это сортировка отходов по видам (бумага, пластик, стекло, металл, органика), чтобы их можно было переработать.", hint:"Ключевое слово: сортировка." },
+        20: { q:"Какие 2 отхода чаще всего можно переработать в городе?", a:"Обычно перерабатывают: стекло, бумагу/картон, металл, некоторые виды пластика. Достаточно назвать любые два.", hint:"Пластик/бумага/стекло/металл." },
+        30: { q:"Почему батарейки нельзя выбрасывать в обычное ведро?", a:"В батарейках есть опасные вещества и тяжёлые металлы. На свалке они могут попадать в почву и воду, загрязняя окружающую среду.", hint:"Опасные вещества → почва/вода." },
+        40: { q:"Чем отличается переработка от повторного использования? Приведи по одному примеру.", a:"Повторное использование — вещь используют снова без переработки (например, банку как контейнер). Переработка — материал превращают в новое сырьё (например, пластик в гранулы).", hint:"Снова использовать vs сделать сырьё." }
+      },
+      "Эко привычки": {
+        10: { q:"Назови одну простую эко-привычку дома.", a:"Например: выключать свет, закрывать кран, сортировать отходы, использовать многоразовую бутылку.", hint:"Любой 1 пример." },
+        20: { q:"Почему полезно носить многоразовую бутылку/кружку?", a:"Это уменьшает количество одноразового пластика и мусора, экономит ресурсы на производстве упаковки.", hint:"Меньше одноразовых вещей." },
+        30: { q:"Как экономия воды дома помогает природе? (2 причины)", a:"1) Меньше берём чистой воды из природных источников. 2) Меньше энергии тратится на очистку и подачу воды, значит меньше выбросов.", hint:"Ресурс воды + энергия." },
+        40: { q:"Составь «правило 3R» и объясни каждую часть.", a:"3R: Reduce — уменьшай потребление; Reuse — используй повторно; Recycle — сдавай на переработку. Это снижает мусор и расход ресурсов.", hint:"Reduce/Reuse/Recycle." }
+      },
+      "Опасно": {
+        10: { q:"Можно ли сжигать мусор во дворе? Почему?", a:"Нельзя. При сжигании выделяются вредные вещества и дым, которые опасны для здоровья и загрязняют воздух.", hint:"Дым и токсичные вещества." },
+        20: { q:"Что делать, если нашёл на улице разбитую ртутную лампу/термометр?", a:"Не трогать голыми руками, отойти, предупредить взрослых/учителя, сообщить в службы/ЖКХ. Ртуть опасна.", hint:"Главное: не собирать руками." },
+        30: { q:"Почему нельзя оставлять мусор у реки после пикника? Назови 2 последствия.", a:"1) Мусор попадает в воду и наносит вред животным. 2) Загрязняется вода и берег, ухудшается состояние экосистемы.", hint:"Вода + животные/природа." },
+        40: { q:"Какой план действий при лесном пожаре рядом (для школьника)?", a:"Сообщить взрослым/112, уйти в безопасное место (против ветра), не приближаться к огню, при дыме прикрыть дыхание тканью, следовать указаниям взрослых.", hint:"Безопасность и вызов служб." }
+      }
+    };
+
+    const state = {
+      teams: [{name:"",score:0},{name:"",score:0},{name:"",score:0},{name:"",score:0}],
+      activeTeamIndex: 0,
+      used: new Set(),
+      current: null,
+      timer: null,
+      timeLeft: 30,
+      awardedForCurrent: false
+    };
+
+    const $ = (id)=>document.getElementById(id);
+    const pad2 = (n)=>String(n).padStart(2,"0");
+    const keyOf = (cat, pts)=>`${cat}|${pts}`;
+
+    function safeTeamNames(){
+      state.teams.forEach((t,i)=>{
+        t.name = (t.name && t.name.trim()) ? t.name.trim() : `Команда ${i+1}`;
+      });
+    }
+
+    function setTurnUI(){
+      const active = state.teams[state.activeTeamIndex]?.name ?? "—";
+      $("activeTeamName").textContent = active;
+      $("turnPill").textContent = `Очередь: ${active}`;
+      $("queueInfo").textContent = `Ходит: ${active}`;
+      renderTeams();
+    }
+
+    function renderTeams(){
+      const wrap = $("queueList");
+      wrap.innerHTML = "";
+      state.teams.forEach((t, idx)=>{
+        const row = document.createElement("div");
+        row.className = "team" + (idx===state.activeTeamIndex ? " active":"");
+        row.innerHTML = `
+          <div class="left">
+            <div class="dot"></div>
+            <div class="name" title="${t.name}">${t.name}</div>
+          </div>
+          <div class="score">${t.score} б.</div>
+        `;
+        row.addEventListener("click", ()=>{
+          state.activeTeamIndex = idx;
+          setTurnUI();
+          // если окно вопроса открыто — обновим подпись команды
+          if($("overlay").classList.contains("show")){
+            $("qTeam").textContent = `Команда: ${state.teams[state.activeTeamIndex]?.name ?? "—"}`;
+          }
+        });
+        wrap.appendChild(row);
+      });
+    }
+
+    function buildBoard(){
+      const table = $("board");
+      table.innerHTML = "";
+      const thead = document.createElement("tr");
+      categories.forEach(cat=>{
+        const th = document.createElement("th");
+        th.textContent = cat;
+        thead.appendChild(th);
+      });
+      table.appendChild(thead);
+
+      points.forEach(pts=>{
+        const tr = document.createElement("tr");
+        categories.forEach(cat=>{
+          const td = document.createElement("td");
+          const btn = document.createElement("button");
+          btn.className = "cellbtn";
+          btn.textContent = pts;
+          const k = keyOf(cat, pts);
+          if(state.used.has(k)){ btn.classList.add("used"); btn.disabled = true; }
+          btn.addEventListener("click", ()=> openQuestion(cat, pts, btn));
+          td.appendChild(btn);
+          tr.appendChild(td);
+        });
+        table.appendChild(tr);
+      });
+    }
+
+    function openQuestion(cat, pts, btn){
+      const item = QA?.[cat]?.[pts];
+      if(!item) return;
+
+      const k = keyOf(cat, pts);
+      state.used.add(k);
+      btn.classList.add("used");
+      btn.disabled = true;
+
+      state.current = {cat, pts};
+      state.awardedForCurrent = false;
+
+      $("qCat").textContent = cat;
+      $("qPts").textContent = `${pts} баллов`;
+      $("qTeam").textContent = `Команда: ${state.teams[state.activeTeamIndex]?.name ?? "—"}`;
+      $("qText").textContent = item.q;
+      $("qHint").textContent = `Подсказка: ${item.hint}`;
+      $("aText").textContent = item.a;
+      $("aBox").classList.remove("show");
+
+      // reset mark UI
+      $("markInfo").textContent = "Выберите результат ответа.";
+      $("markCorrectBtn").disabled = false;
+      $("markWrongBtn").disabled = false;
+      $("markZeroBtn").disabled = false;
+
+      showOverlay(true);
+      startTimer(30);
+    }
+
+    function showOverlay(show){
+      const ov = $("overlay");
+      ov.classList.toggle("show", show);
+      ov.setAttribute("aria-hidden", show ? "false" : "true");
+      if(!show){
+        stopTimer();
+        state.current = null;
+        state.timeLeft = 30;
+        $("timerBox").textContent = "00:30";
+        $("aBox").classList.remove("show");
+      }
+    }
+
+    function startTimer(sec){
+      stopTimer();
+      state.timeLeft = sec;
+      renderTimer();
+      state.timer = setInterval(()=>{
+        state.timeLeft--;
+        renderTimer();
+        if(state.timeLeft <= 0){
+          stopTimer();
+          $("timerBox").textContent = "00:00";
+          $("timerBox").style.background = "rgba(183,28,28,.16)";
+        }
+      }, 1000);
+      $("timerBox").style.background = "rgba(183,28,28,.10)";
+    }
+
+    function stopTimer(){
+      if(state.timer){ clearInterval(state.timer); state.timer = null; }
+    }
+
+    function renderTimer(){
+      const m = Math.floor(state.timeLeft / 60);
+      const s = state.timeLeft % 60;
+      $("timerBox").textContent = `${pad2(m)}:${pad2(Math.max(0,s))}`;
+    }
+
+    function applyScore(delta){
+      const t = state.teams[state.activeTeamIndex];
+      if(!t) return;
+      t.score += delta;
+      setTurnUI();
+    }
+
+    function lockMarkButtons(){
+      $("markCorrectBtn").disabled = true;
+      $("markWrongBtn").disabled = true;
+      $("markZeroBtn").disabled = true;
+    }
+
+    function markResult(type){
+      if(!state.current) return;
+      if(state.awardedForCurrent) return;
+
+      const pts = Number(state.current.pts);
+      if(type === "correct"){
+        applyScore(pts);
+        $("markInfo").textContent = `Начислено +${pts} баллов активной команде.`;
+      } else if(type === "wrong"){
+        applyScore(-pts);
+        $("markInfo").textContent = `Снято −${pts} баллов у активной команды.`;
+      } else {
+        $("markInfo").textContent = "Баллы не изменены.";
+      }
+
+      state.awardedForCurrent = true;
+      lockMarkButtons();
+    }
+
+    function nextTeam(){
+      state.activeTeamIndex = (state.activeTeamIndex + 1) % state.teams.length;
+      setTurnUI();
+      if($("overlay").classList.contains("show")){
+        $("qTeam").textContent = `Команда: ${state.teams[state.activeTeamIndex]?.name ?? "—"}`;
+      }
+    }
+    function prevTeam(){
+      state.activeTeamIndex = (state.activeTeamIndex - 1 + state.teams.length) % state.teams.length;
+      setTurnUI();
+      if($("overlay").classList.contains("show")){
+        $("qTeam").textContent = `Команда: ${state.teams[state.activeTeamIndex]?.name ?? "—"}`;
+      }
+    }
+
+    function resetGame(){
+      stopTimer();
+      state.used.clear();
+      state.current = null;
+      state.timeLeft = 30;
+      state.teams.forEach(t=>t.score=0);
+      state.activeTeamIndex = 0;
+      buildBoard();
+      setTurnUI();
+      showOverlay(false);
+    }
+
+    $("startBtn").addEventListener("click", ()=>{
+      state.teams[0].name = $("team1").value;
+      state.teams[1].name = $("team2").value;
+      state.teams[2].name = $("team3").value;
+      state.teams[3].name = $("team4").value;
+      safeTeamNames();
+      setTurnUI();
+      $("setupBlock").querySelectorAll("input,button").forEach(el=>el.disabled = true);
+    });
+
+    $("fillDefaultBtn").addEventListener("click", ()=>{
+      $("team1").value = "Лес";
+      $("team2").value = "Вода";
+      $("team3").value = "Поля";
+      $("team4").value = "Атмосфера";
+    });
+
+    $("nextTeamBtn").addEventListener("click", nextTeam);
+    $("prevTeamBtn").addEventListener("click", prevTeam);
+
+    $("checkBtn").addEventListener("click", ()=> $("aBox").classList.add("show"));
+    $("restartTimerBtn").addEventListener("click", ()=> startTimer(30));
+
+    $("markCorrectBtn").addEventListener("click", ()=> markResult("correct"));
+    $("markWrongBtn").addEventListener("click", ()=> markResult("wrong"));
+    $("markZeroBtn").addEventListener("click", ()=> markResult("zero"));
+
+    $("closeBtn").addEventListener("click", ()=>{
+      showOverlay(false);
+      nextTeam();
+    });
+
+    $("overlay").addEventListener("click", (e)=>{
+      if(e.target === $("overlay")){
+        showOverlay(false);
+        nextTeam();
+      }
+    });
+
+    $("resetGameBtn").addEventListener("click", ()=>{
+      resetGame();
+      $("setupBlock").querySelectorAll("input,button").forEach(el=>el.disabled = false);
+      state.teams.forEach(t=>t.name="");
+      $("team1").value = ""; $("team2").value = ""; $("team3").value = ""; $("team4").value = "";
+      $("activeTeamName").textContent = "—";
+      $("turnPill").textContent = "Очередь: —";
+      renderTeams();
+    });
+
+    window.addEventListener("keydown", (e)=>{
+      if(!$("overlay").classList.contains("show")) return;
+      if(e.key === "Escape"){ showOverlay(false); nextTeam(); }
+      if(e.key.toLowerCase() === "a"){ $("aBox").classList.add("show"); }
+      if(e.key.toLowerCase() === "r"){ startTimer(30); }
+      if(e.key.toLowerCase() === "y"){ markResult("correct"); } // Y = yes
+      if(e.key.toLowerCase() === "n"){ markResult("wrong"); }    // N = no
+      if(e.key === "0"){ markResult("zero"); }
+    });
+
+    buildBoard();
+    setTurnUI();
+  </script>
+</body>
+</html>
